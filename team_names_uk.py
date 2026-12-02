@@ -283,4 +283,7 @@ DICT = """Арсенал=Arsenal
 Солфорд Сіті=Salford City;Salford City FC;Салфорд Сіті
 Олдгем=Oldham;Oldham Athletic;Oldham Athletic FC;Олдхам
 Брістоль Роверс=Bristol Rovers;Bristol Rovers FC;Брістол Роверс
-Сельта Фортуна=Celta Fortuna;Celta de Vigo II;Celta Vigo II;Celta Vigo B;Celta de Vigo B;RC Celta Fortuna;Целта Де Віго II"""
+Сельта Фортуна=Celta Fortuna;Celta de Vigo II;Celta Vigo II;Celta Vigo B;Celta de Vigo B;RC Celta Fortuna;Целта Де Віго II
+Португалете=Portugalete;Club Portugalete
+Гранада=Granada;Granada CF
+Сабадель=Sabadell;CD Sabadell;CE Sabadell;CE Sabadell FC"""
