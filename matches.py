@@ -133,7 +133,7 @@ STRIP = {'fc', 'cf', 'afc', 'ac', 'sc', 'ssv', 'tsv', 'spvgg', 'vfr', 'fk', 'sk'
 def norm(v):
     s = unicodedata.normalize('NFD', str(v or ''))
     s = ''.join(ch for ch in s if not unicodedata.combining(ch)).lower().replace('ø', 'o').replace('æ', 'ae').replace('ł', 'l').replace('ı', 'i')
-    return ''.join(w for w in re.split(r'[^a-z0-9]+', s) if w and w not in STRIP and not w.isdigit())
+    return ''.join(w for w in re.split(r'[\W_]+', s) if w and w not in STRIP)
 
 MAP = {}
 for line in (DICT.strip() + '\n' + NATIONS).split('\n'):
@@ -142,35 +142,12 @@ for line in (DICT.strip() + '\n' + NATIONS).split('\n'):
     for a in rest.split(';'):
         if norm(a): MAP.setdefault(norm(a), uk.strip())
 
-PRE = {'č': 'ч', 'ć': 'ч', 'š': 'ш', 'ž': 'ж', 'đ': 'дж', 'ş': 'ш', 'ç': 'ч', 'ğ': 'г', 'ı': 'і', 'ø': 'е', 'æ': 'е', 'å': 'о', 'ä': 'е', 'ö': 'е',
-       'ü': 'ю', 'ñ': 'нь', 'ł': 'л', 'ń': 'нь', 'ś': 'ш', 'ź': 'ж', 'ż': 'ж', 'ř': 'рж', 'ě': 'е', 'ů': 'у', 'ý': 'і', 'á': 'а', 'é': 'е',
-       'í': 'і', 'ó': 'о', 'ú': 'у', 'à': 'а', 'è': 'е', 'ì': 'і', 'ò': 'о', 'ù': 'у', 'â': 'а', 'ê': 'е', 'î': 'і', 'ô': 'о', 'û': 'у', 'ã': 'ан',
-       'õ': 'он', 'ő': 'е', 'ű': 'ю', 'ë': 'е', 'ï': 'і'}
-DI = [('shch', 'щ'), ('sch', 'ш'), ('sh', 'ш'), ('ch', 'ч'), ('zh', 'ж'), ('kh', 'х'), ('ts', 'ц'), ('tz', 'ц'), ('ya', 'я'), ('yu', 'ю'),
-      ('ye', 'є'), ('yo', 'йо'), ('ou', 'у'), ('oo', 'у'), ('ee', 'і'), ('th', 'т'), ('ph', 'ф'), ('ck', 'к'), ('qu', 'кв'), ('gh', 'г')]
-ONE = dict(zip('abcdefghijklmnopqrstuvwxyz', ['а', 'б', 'к', 'д', 'е', 'ф', 'г', 'х', 'і', 'й', 'к', 'л', 'м', 'н', 'о', 'п', 'к', 'р', 'с', 'т', 'у', 'в', 'в', 'кс', 'і', 'з']))
-
-def translit(name):
-    out = []
-    for w in str(name).split():
-        if w.lower().replace('.', '') in STRIP or re.fullmatch(r'\d+\.?', w): continue
-        s = ''.join(PRE.get(ch, ch) for ch in w.lower()); r = ''; i = 0
-        while i < len(s):
-            for a, b in DI:
-                if s.startswith(a, i): r += b; i += len(a); break
-            else:
-                c = s[i]
-                if c == 'c' and i + 1 < len(s) and s[i + 1] in 'eiy': r += 'ц'
-                else: r += ONE.get(c, c)
-                i += 1
-        out.append(r[:1].upper() + r[1:])
-    return ' '.join(out) or str(name)
-
 def uk_name(team):
     for k in ('displayName', 'shortDisplayName', 'name'):
         v = team.get(k)
         if v and norm(v) in MAP: return MAP[norm(v)]
-    return translit(team.get('displayName') or team.get('name') or '?')
+    # Preserve the source spelling until a verified Ukrainian alias is available.
+    return team.get('displayName') or team.get('name') or team.get('shortDisplayName') or '?'
 
 # ---- data --------------------------------------------------------------------
 def fetch(url):
