@@ -99,7 +99,7 @@ DICT = """Арсенал=Arsenal
 Гамбург=Hamburger SV;Hamburg
 Кельн=1. FC Köln;FC Koln;Koln;Cologne
 Бохум=VfL Bochum;Bochum
-Гольштайн Кіль=Holstein Kiel
+Гольштайн Кіль=Holstein Kiel;Холстеін Кіел
 Шальке=Schalke 04;Schalke
 Герта=Hertha Berlin;Hertha BSC
 ПСЖ=Paris Saint Germain;Paris Saint-Germain;PSG
@@ -171,7 +171,7 @@ DICT = """Арсенал=Arsenal
 Гартс=Hearts
 Галатасарай=Galatasaray
 Фенербахче=Fenerbahce
-Бешикташ=Besiktas
+Бешікташ=Besiktas;Beşiktaş;Beşiktaş JK;Бешикташ
 Трабзонспор=Trabzonspor
 Башакшехір=Basaksehir;Istanbul Basaksehir
 Самсунспор=Samsunspor
@@ -197,8 +197,8 @@ DICT = """Арсенал=Arsenal
 Олімпік=Olimpik Donetsk
 Олімпіакос=Olympiakos Piraeus;Olympiacos
 Панатінаїкос=Panathinaikos
-ПАОК=PAOK
-АЕК=AEK Athens;AEK
+ПАОК=PAOK;PAOK FC;PAOK Thessaloniki;Паок
+АЕК (Афіни)=AEK Athens;AEK;AEK Athens FC;Аек Атенс
 ОФІ=OFI;OFI Crete
 Славія Прага=Slavia Praha;Slavia Prague
 Спарта Прага=Sparta Praha;Sparta Prague
@@ -275,4 +275,12 @@ DICT = """Арсенал=Arsenal
 Катандзаро=Catanzaro
 Беневенто=Benevento
 Ельфсборг=IF Elfsborg;Elfsborg
-АІК=AIK"""
+АІК=AIK
+Альмерія=Almeria;Almería;UD Almeria;UD Almería;Алмеріа
+Спортінг (Хіхон)=Sporting Gijon;Sporting Gijón;Real Sporting;Real Sporting de Gijón;Спортінг Хіхон
+Порт Вейл=Port Vale;Port Vale FC;Порт Вале
+Транмер Роверс=Tranmere;Tranmere Rovers;Tranmere Rovers FC;Транмере
+Солфорд Сіті=Salford City;Salford City FC;Салфорд Сіті
+Олдгем=Oldham;Oldham Athletic;Oldham Athletic FC;Олдхам
+Брістоль Роверс=Bristol Rovers;Bristol Rovers FC;Брістол Роверс
+Сельта Фортуна=Celta Fortuna;Celta de Vigo II;Celta Vigo II;Celta Vigo B;Celta de Vigo B;RC Celta Fortuna;Целта Де Віго II"""
