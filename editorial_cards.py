@@ -54,9 +54,9 @@ def render_single(e, path):
     text(img,'КФ '+L['odds'],696,772,29,R.LIME,width=200,center=True)
     won=e['status'] is True; color=R.GREEN if won else R.RED
     R.rrect(img,[P(36),P(862),P(817),P(954)],P(12),(13,30,23,255) if won else (38,17,22,255),color+(160,),P(1))
-    text(img,'ВИГРАШ' if won else 'ПРОГРАШ',58,892,27,color,width=360)
+    text(img,'ЗАЙШЛО' if won else 'НЕ ЗАЙШЛО',58,892,27,color,width=360)
     text(img,e['result'],670,882,45,color,width=250,center=True,kind='k')
-    footer(img,'СТАВКА НА МАТЧ · '+e['stake'])
+    footer(img, 'ВІРТУАЛЬНИЙ СИГНАЛ · ' + e['stake'])
     save(img,path)
 
 

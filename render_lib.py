@@ -241,7 +241,7 @@ def render(e, out):
     d = ImageDraw.Draw(img)
     # chips: replace the text, keep the template's icons and frames
     word = 'ПОДІЯ' if n == 1 else 'ПОДІЇ' if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else 'ПОДІЙ'
-    for (x0, x1, txt) in ((76, 188, f'{n} {word}'), (256, 405, e['date_long'].upper()), (471, 600, 'СТАВКА: ' + e['stake'])):
+    for (x0, x1, txt) in ((76, 188, f'{n} {word}'), (256, 405, e['date_long'].upper()), (471, 600, 'ВІРТУАЛЬНО')):
         bg = tpl.getpixel((P(x1 + 2), P(307)))[:3]
         pl = layer(W, P(H)); ImageDraw.Draw(pl).rounded_rectangle([P(x0), P(292), P(x1), P(322)], radius=P(6), fill=bg + (255,)); img.alpha_composite(pl.filter(ImageFilter.GaussianBlur(P(1.5))))
         d = ImageDraw.Draw(img)
@@ -283,21 +283,21 @@ def render(e, out):
         rrect(img, [P(702), P(y + 10), P(830), P(y + RH - 10)], P(10), (14, 18, 22, 255))
         gl = layer(W, P(H)); ImageDraw.Draw(gl).ellipse([P(740), P(y + 20), P(796), P(y + 76)], fill=c + (130,)); img.alpha_composite(gl.filter(ImageFilter.GaussianBlur(P(10))))
         d = ImageDraw.Draw(img); status_icon(d, P(768), P(y + 48), P(24), st)
-        lab = 'ВИГРАШ' if st is True else 'ПРОГРАШ' if st is False else 'ЧЕКАЄМО'
+        lab = 'ЗАЙШЛО' if st is True else 'НЕ ЗАЙШЛО' if st is False else 'ЧЕКАЄМО'
         f = font('k', 15); tw = d.textlength(lab, font=f); d.text((P(768) - tw / 2, P(y + 86)), lab, font=f, fill=c)
         y += RH + GAP
     # totals
     y += 0; th = 200
     rrect(img, [P(16), P(y), P(837), P(y + th)], P(14), (10, 14, 16, 240), (150, 200, 80, 110), P(1.5))
     d = ImageDraw.Draw(img); cw = (837 - 16) / 3
-    labels = [('КОЕФІЦІЄНТ' if n == 1 else 'ЗАГАЛЬНИЙ КФ', e['total'], WHITE), ('СТАВКА', e['stake'], WHITE), ('МОЖЛИВИЙ ВИГРАШ', e['potential'], LIME)]
+    labels = [('КОЕФІЦІЄНТ' if n == 1 else 'ЗАГАЛЬНИЙ КФ', e['total'], WHITE), ('УМОВНА СТАВКА', e['stake'], WHITE), ('МОЖЛИВИЙ РЕЗУЛЬТАТ', e['potential'], LIME)]
     for k, (lab, val, col) in enumerate(labels):
         x0 = 16 + cw * k + 18
         if k == 0:
             for j, hh in enumerate((10, 18, 26)): d.rectangle([P(x0 + j * 9), P(y + 46 - hh), P(x0 + j * 9 + 6), P(y + 46)], fill=GOLD)
         elif k == 1: coins(d, P(x0), P(y + 14), GOLD)
         else:
-            d.ellipse([P(x0), P(y + 14), P(x0 + 32), P(y + 46)], fill=LIME); f = font('k', 20); d.text((P(x0 + 9), P(y + 17)), '€', font=f, fill=DARK)
+            d.ellipse([P(x0), P(y + 14), P(x0 + 32), P(y + 46)], fill=LIME); f = font('k', 20); d.text((P(x0 + 16), P(y + 30)), '×', font=f, fill=DARK, anchor='mm')
         d.text((P(x0 + 44), P(y + 14)), lab, font=font('b', 12.5), fill=WHITE)
         d.text((P(x0 + 44), P(y + 32)), val, font=font('k', 27), fill=col)
         if k: d.line([P(16 + cw * k), P(y + 14), P(16 + cw * k), P(y + 74)], fill=(255, 255, 255, 60), width=int(P(1)))
@@ -331,7 +331,7 @@ def render(e, out):
     img.alpha_composite(tl)
     rrect(img, [P(18), P(fy + 1243), P(835), P(fy + 1278)], P(7), (7, 15, 18, 250), (178, 255, 46, 100), P(1))
     d = ImageDraw.Draw(img)
-    note = 'СТАВКА · ' + e['stake'] + ' · СТАТИСТИКА DIDI · 18+'
+    note = 'ВІРТУАЛЬНІ ОДИНИЦІ · ДОСЛІДНИЦЬКА СТАТИСТИКА · 18+'
     ff, bb = fit_font(d, note, P(775), P(19), 'b', 16)
     d.text(((W - d.textlength(note, font=ff)) / 2, P(fy + 1260) - (bb[1] + bb[3]) / 2), note, font=ff, fill=WHITE)
     img.convert('RGB').save(out, quality=95)
