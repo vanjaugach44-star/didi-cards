@@ -2,7 +2,8 @@
 # Usage: python3 cards.py SPEC.json
 #   SPEC.json = {"spec": "<the spec string from n8n table didi_card_specs>", "hash": "<hex>"}
 # Writes cards/<date>/NN.jpg and cards/latest.json (read by the n8n workflow "DIDI · картки в канал").
-import os, sys, json, hashlib, colorsys
+import os, sys, json, hashlib, colorsys, re
+from html import unescape
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_lib as R
 from editorial_cards import render_single
@@ -53,6 +54,18 @@ def djb2(s):
     for ch in s: h = ((h * 33) ^ ord(ch)) & 0xFFFFFFFF
     return format(h, 'x')
 
+_MONEY = re.compile(r"[€$£₴]|\b(?:EUR|USD|GBP|UAH|євро|евро|грн)\b", re.IGNORECASE)
+
+
+def has_currency(value):
+    return bool(_MONEY.search(unescape(str(value or ''))))
+
+
+def display_value(value):
+    # A legacy cash amount is not a virtual unit. Hide it instead of relabeling it.
+    return '—' if value is None or has_currency(value) else str(value)
+
+
 def main(path):
     box = json.load(open(path, encoding='utf-8'))
     spec_str, want = box['spec'], box['hash']
@@ -66,8 +79,8 @@ def main(path):
         legs = []
         for L in c['legs']:
             legs.append({**L, 'h': club(L['home']), 'a': club(L['away'])})
-        e = {'date_long': c['date_long'], 'stake': c['stake'], 'total': c['total'], 'potential': c['potential'],
-             'result': c['result'], 'status': c['status'] == 'won', 'legs': legs, 'title': c.get('title')}
+        e = {'date_long': c['date_long'], 'stake': display_value(c['stake']), 'total': c['total'], 'potential': display_value(c['potential']),
+             'result': display_value(c['result']), 'status': c['status'] == 'won', 'legs': legs, 'title': c.get('title')}
         name = f'{i:02d}-{c["kind"]}.jpg'
         if len(legs) == 1:
             render_single(e, os.path.join(out_dir, name))
@@ -76,8 +89,11 @@ def main(path):
         images.append(RAW + f'cards/{date}/{name}')
         tags.append(' '.join(dict.fromkeys(f"#DIDI_m{L['fid']}" for L in c['legs'] if L.get('fid'))))
     d = date.split('-'); won = sum(c['status'] == 'won' for c in spec['cards'])
-    caption = f'📊 Результати DIDI за {d[2]}.{d[1]}: {won} з {len(spec["cards"])} зайшло\n<i>Ставка 1 000 € на кожен матч · уся статистика без вибірок</i>'
-    out = {'date': date, 'images': images, 'tags': tags, 'caption': box.get('caption') or caption}
+    caption = f'📊 Результати DIDI за {d[2]}.{d[1]}: {won} з {len(spec["cards"])} зайшло\n<i>Віртуальні одиниці. Дослідницька статистика, не гарантія прибутку.</i>'
+    custom_caption = box.get('caption')
+    if not isinstance(custom_caption, str) or not custom_caption.strip() or has_currency(custom_caption):
+        custom_caption = caption
+    out = {'date': date, 'images': images, 'tags': tags, 'caption': custom_caption}
     if box.get('key'): out['key'] = box['key']
     json.dump(out, open(os.path.join(BASE, 'cards', 'latest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'{len(images)} cards for {date} written to {out_dir}')
