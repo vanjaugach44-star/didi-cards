@@ -15,6 +15,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_lib as R
 from team_names_uk import DICT
 
+# Matches of the Day uses ESPN spellings, independently of the text reports.
+CARD_ALIASES = '''
+Кадіс=Cádiz;Cadiz;Cádiz CF;Cadiz CF
+Тенерифе=Tenerife;CD Tenerife
+Реал Авіла=Real Ávila;Real Avila;Real Ávila CF;Real Avila CF;Real Ávila CF SAD
+М'єльбю=Mjällby;Mjallby;Mjällby AIF;Mjallby AIF
+Флітвуд Таун=Fleetwood;Fleetwood Town;Fleetwood Town FC
+'''
+UK_LABEL = re.compile(r"[А-ЩЬЮЯЄІЇҐа-щьюяєіїґ0-9 .’'ʼ()&/–-]+")
+UK_LETTER = re.compile(r"[А-ЩЬЮЯЄІЇҐа-щьюяєіїґ]")
+
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 RAW = 'https://raw.githubusercontent.com/vanjaugach44-star/didi-cards/main/'
 KYIV = ZoneInfo('Europe/Kyiv')
@@ -136,18 +148,41 @@ def norm(v):
     return ''.join(w for w in re.split(r'[\W_]+', s) if w and w not in STRIP)
 
 MAP = {}
-for line in (DICT.strip() + '\n' + NATIONS).split('\n'):
+for line in (CARD_ALIASES.strip() + '\n' + DICT.strip() + '\n' + NATIONS).split('\n'):
     if '=' not in line: continue
     uk, rest = line.split('=', 1)
     for a in rest.split(';'):
         if norm(a): MAP.setdefault(norm(a), uk.strip())
 
+def ukrainian_label(value):
+    return isinstance(value, str) and bool(UK_LABEL.fullmatch(value) and UK_LETTER.search(value))
+
+
 def uk_name(team):
     for k in ('displayName', 'shortDisplayName', 'name'):
         v = team.get(k)
-        if v and norm(v) in MAP: return MAP[norm(v)]
-    # Preserve the source spelling until a verified Ukrainian alias is available.
-    return team.get('displayName') or team.get('name') or team.get('shortDisplayName') or '?'
+        label = MAP.get(norm(v), v) if v else None
+        if ukrainian_label(label):
+            return label
+    return None
+
+
+def localize_match(m):
+    # Apply the same gate to all callers, including --from-json and direct rendering.
+    missing = {}
+    labels = {}
+    for side in ('home', 'away'):
+        raw = m.get(side)
+        label = uk_name({'displayName': raw})
+        if label:
+            labels[side] = label
+        else:
+            missing[side] = raw
+    if missing:
+        print('skip unlocalized team:', json.dumps(missing, ensure_ascii=False), file=sys.stderr)
+        return None
+    return {**m, **labels}
+
 
 # ---- data --------------------------------------------------------------------
 def fetch(url):
@@ -170,7 +205,9 @@ def collect(date):
             if not h or not a: continue
             if any(norm(t['team'].get('displayName')) in BANNED for t in (h, a)): continue
             out.append({'league': code, 'flag': flag, 'label': label, 'prio': prio, 'time': ko.strftime('%H:%M'), 'ts': ko.timestamp(),
-                        'home': uk_name(h['team']), 'away': uk_name(a['team']), 'home_logo': h['team'].get('logo'), 'away_logo': a['team'].get('logo')})
+                        'home': uk_name(h['team']) or h['team'].get('displayName') or h['team'].get('name'),
+                        'away': uk_name(a['team']) or a['team'].get('displayName') or a['team'].get('name'),
+                        'home_logo': h['team'].get('logo'), 'away_logo': a['team'].get('logo')})
     return out
 
 # Збірні/клуби країни-агресора не показуємо в українському каналі.
@@ -182,7 +219,10 @@ PER_LEAGUE = 6
 def pick(matches):
     # Cup ties need at least one club we know (top-flight); amateur v amateur is dropped. Big clubs first, max 6 per tournament.
     pool = []
-    for m in matches:
+    for original in matches:
+        m = localize_match(original)
+        if m is None:
+            continue
         known = sum(x in KNOWN for x in (m['home'], m['away']))
         if m['league'] in CUPS and not known: continue
         m['score'] = m['prio'] + 15 * sum(x in BIG for x in (m['home'], m['away'])) + 6 * known
@@ -255,6 +295,8 @@ def txt(img, s, x, y, size, color, kind='b', anchor='l', maxw=None):
     d.text((xx, P(y) - (bb[1] + bb[3]) / 2), s, font=f, fill=color)
 
 def render(date, matches, out):
+    if any(not ukrainian_label(m.get(side)) for m in matches for side in ('home', 'away')):
+        raise ValueError('Match card contains a non-Ukrainian team label')
     groups = []
     for m in matches:
         if groups and groups[-1][0] == m['league']: groups[-1][1].append(m)
@@ -266,11 +308,15 @@ def render(date, matches, out):
     with Image.open(R.TPL) as src: header = src.convert('RGBA').resize((P(853), P(1280)), Image.Resampling.LANCZOS)
     img.alpha_composite(header.crop((0, 0, P(853), P(190))))
     R.ua_subtitle(img)
+    # The original raster template has an English slogan in its upper-right corner.
+    R.rrect(img, [P(697), P(12), P(843), P(92)], P(10), (7, 13, 17, 255), (178, 255, 46, 120), P(1))
+    txt(img, 'ОГЛЯД', 770, 36, 16, R.LIME, 'x', anchor='c', maxw=135)
+    txt(img, 'ФУТБОЛУ', 770, 65, 16, R.LIME, 'x', anchor='c', maxw=135)
     dt = datetime.strptime(date, '%Y-%m-%d')
     title_font = R.font('kd', 74)
     R.italic_text(img, (P(36), P(200)), 'МАТЧІ ДНЯ', title_font, lambda bb: R.vgrad(*img.size, bb, [(0, (210, 255, 120)), (1, (150, 235, 30))]),
                   stroke=P(2), glow_col=(150, 255, 40), glow_r=14)
-    txt(img, f'{dt.day} {MONTHS[dt.month - 1]} · {DAYS[dt.weekday()]} · час київський'.upper(), 38, 306, 19, R.MUTED, 's')
+    txt(img, f'{dt.day} {MONTHS[dt.month - 1]} · {DAYS[dt.weekday()]} · час за Києвом'.upper(), 38, 306, 19, R.MUTED, 's')
     y = HEAD_H
     for code, ms in groups:
         R.rrect(img, [P(24), P(y), P(829), P(y + GH - 6)], P(10), (20, 34, 30, 255), (178, 255, 46, 110), P(1))
